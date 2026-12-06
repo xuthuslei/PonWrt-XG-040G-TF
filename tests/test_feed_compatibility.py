@@ -47,7 +47,7 @@ class FeedCompatibilityChecks(unittest.TestCase):
 
     def test_luci_exclusion_cannot_remove_requested_application(self):
         with tempfile.TemporaryDirectory() as tmp:
-            with mock.patch.object(patches, "UNUSED_LUCI_CYCLES", ("luci-app-openclash",)):
+            with mock.patch.object(patches, "UNUSED_LUCI_CYCLES", ("luci-app-lucky",)):
                 with self.assertRaisesRegex(ValueError, "Cannot exclude requested"):
                     patches.exclude_unused_luci_cycles(pathlib.Path(tmp))
 

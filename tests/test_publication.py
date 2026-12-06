@@ -59,7 +59,7 @@ class ConfigChecks(unittest.TestCase):
 
     def test_required_application_cannot_be_module_only(self):
         self.assertTrue(self.validate(self.config.replace(
-            "CONFIG_PACKAGE_luci-app-openclash=y", "CONFIG_PACKAGE_luci-app-openclash=m")))
+            "CONFIG_PACKAGE_luci-app-lucky=y", "CONFIG_PACKAGE_luci-app-lucky=m")))
 
     def test_wrong_soc_firmware_is_rejected(self):
         self.assertTrue(self.validate(self.config.replace(

@@ -5,6 +5,7 @@ import pathlib
 import re
 import subprocess
 import sys
+from tf_packages import packages
 
 CI_DIR = pathlib.Path(__file__).resolve().parent.parent
 SOC_PACKAGES = {
@@ -60,7 +61,7 @@ def required_packages(subtarget):
         x.strip() for x in (CI_DIR / "config/required-packages.txt").read_text().splitlines()
         if x.strip() and not x.startswith("#")
     ]
-    return common + SOC_PACKAGES[subtarget]
+    return common + SOC_PACKAGES[subtarget] + list(packages())
 
 
 def config_fragment(catalog, subtarget):

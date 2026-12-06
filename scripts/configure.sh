@@ -12,6 +12,7 @@ python3 "$CI_DIR/scripts/devices.py" config "$SUBTARGET" "$CATALOG" > .config
 cat "$CI_DIR/config/common.config" \
     "$CI_DIR/config/general-packages.config" \
     "$CI_DIR/config/pon-packages.config" >> .config
+python3 "$CI_DIR/scripts/tf_packages.py" >> .config
 mkdir -p logs
 make defconfig 2>&1 | tee logs/defconfig.log
 if grep -q 'recursive dependency detected!' logs/defconfig.log; then
@@ -21,6 +22,10 @@ fi
 python3 "$CI_DIR/scripts/validate.py" config .config "$SUBTARGET" "$CATALOG"
 mkdir -p files
 cp -a "$CI_DIR/files/." files/
+if [[ "${FLAVOR:-base}" == openclash ]]; then
+  install -d files/etc/openclash/core
+  ln -sfn /usr/libexec/mihomo files/etc/openclash/core/clash_meta
+fi
 python3 - "$CI_DIR" <<'PY'
 import pathlib
 import sys
