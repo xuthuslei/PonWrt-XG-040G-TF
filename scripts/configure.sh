@@ -22,7 +22,7 @@ fi
 python3 "$CI_DIR/scripts/validate.py" config .config "$SUBTARGET" "$CATALOG"
 mkdir -p files
 cp -a "$CI_DIR/files/." files/
-if [[ "${FLAVOR:-base}" == openclash || "${FLAVOR:-base}" == combined ]]; then
+if [[ "${FLAVOR:-base}" == openclash || "${FLAVOR:-base}" == combined || "${FLAVOR:-base}" == fusion ]]; then
   install -d files/etc/openclash/core
   ln -sfn /usr/libexec/mihomo files/etc/openclash/core/clash_meta
 fi

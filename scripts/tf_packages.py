@@ -9,6 +9,7 @@ OPTIONAL = {
     "openclash": ("luci-app-openclash", "mihomo-meta"),
     "nikki": ("luci-app-nikki", "nikki", "mihomo-meta"),
     "combined": ("luci-app-openclash", "luci-app-nikki", "nikki", "mihomo-meta"),
+    "fusion": ("luci-app-openclash", "luci-app-nikki", "nikki", "mihomo-meta", "igmpproxy", "kmod-nft-fullcone"),
 }
 
 def packages():

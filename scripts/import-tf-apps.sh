@@ -37,14 +37,14 @@ tf_apps() (
   tf_copy "$tmp/wechatpush" luci-app-wechatpush
   case "${FLAVOR:-base}" in
     base) ;;
-    openclash|nikki|combined)
+    openclash|nikki|combined|fusion)
       tf_clone nikkinikki-org/OpenWrt-nikki aaf46bf02a9ab2b5a8ab3fcaa5f84c99e56585bf "$tmp/nikki"
       tf_copy "$tmp/nikki/mihomo-meta" mihomo-meta
-      if [[ "$FLAVOR" == nikki || "$FLAVOR" == combined ]]; then
+      if [[ "$FLAVOR" == nikki || "$FLAVOR" == combined || "$FLAVOR" == fusion ]]; then
         tf_copy "$tmp/nikki/nikki" nikki
         tf_copy "$tmp/nikki/luci-app-nikki" luci-app-nikki
       fi
-      if [[ "$FLAVOR" == openclash || "$FLAVOR" == combined ]]; then
+      if [[ "$FLAVOR" == openclash || "$FLAVOR" == combined || "$FLAVOR" == fusion ]]; then
         tf_clone vernesong/OpenClash 079aa841b63a91850c29eaf4593fe84a191fe7d2 "$tmp/openclash"
         tf_copy "$tmp/openclash/luci-app-openclash" luci-app-openclash
       fi

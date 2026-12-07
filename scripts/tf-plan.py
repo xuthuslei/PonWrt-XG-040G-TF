@@ -11,7 +11,7 @@ FLAVORS = ["base", "openclash", "nikki", "combined"]
 
 
 def make_plan(source, requested):
-    if requested not in FLAVORS + ["all"]:
+    if requested not in FLAVORS + ["fusion", "all"]:
         raise ValueError("Unknown firmware variant")
     catalog = discover(source)
     if PROFILE not in catalog["targets"]["an7581"]:

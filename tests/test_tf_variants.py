@@ -24,6 +24,7 @@ class Variants(unittest.TestCase):
             "openclash": ("luci-app-openclash", "mihomo-meta"),
             "nikki": ("luci-app-nikki", "nikki", "mihomo-meta"),
             "combined": ("luci-app-openclash", "luci-app-nikki", "nikki", "mihomo-meta"),
+            "fusion": ("luci-app-openclash", "luci-app-nikki", "nikki", "mihomo-meta", "igmpproxy", "kmod-nft-fullcone"),
         }.items():
             with patch.dict(os.environ, FLAVOR=name):
                 self.assertEqual(variants.packages(), expected)
@@ -54,6 +55,30 @@ class Variants(unittest.TestCase):
             clash_link.unlink()
             with self.assertRaisesRegex(ValueError, "shared core"):
                 validate_combined_proxy(root)
+
+    def test_fusion_defaults_stay_inactive(self):
+        from image_packages import validate_fusion_defaults
+        defaults = load("tf-fusion-defaults")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            for path, content in ((defaults.PATCH, defaults.OLD),
+                                  (defaults.IGMP, "config igmpproxy\nconfig phyint\n")):
+                file = root / path
+                file.parent.mkdir(parents=True)
+                file.write_text(content)
+            defaults.apply_defaults(root)
+            self.assertEqual(defaults.NEW, (root / defaults.PATCH).read_text())
+            config = root / "etc/config"
+            config.mkdir(parents=True)
+            (config / "firewall").write_text((root / defaults.PATCH).read_text().replace("+", ""))
+            (config / "igmpproxy").write_text((root / defaults.IGMP).read_text())
+            validate_fusion_defaults(root)
+            with (config / "igmpproxy").open("a") as f:
+                f.write("config phyint\n")
+            with self.assertRaisesRegex(ValueError, "without active"):
+                validate_fusion_defaults(root)
+            with self.assertRaisesRegex(ValueError, "changed"):
+                defaults.apply_defaults(root)
 
     def test_fit_size_and_name_fail_closed(self):
         budget = load("tf-budget")

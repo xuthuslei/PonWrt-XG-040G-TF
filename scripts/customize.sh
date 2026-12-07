@@ -76,6 +76,9 @@ import_airoha_npu() {
 
 source "$(dirname "$0")/import-tf-apps.sh"
 tf_apps
+if [[ "${FLAVOR:-base}" == fusion ]]; then
+  python3 "$(dirname "$0")/tf-fusion-defaults.py" .
+fi
 import_airoha_npu
 import_footstrap
 # Connect autocore to the pinned LuCI feed before package metadata is generated.

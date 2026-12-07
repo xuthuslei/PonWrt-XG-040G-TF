@@ -100,7 +100,17 @@ def validate_combined_proxy(root):
             raise ValueError(f"{rel} does not ship with proxy disabled")
 
 
-def image_packages(image, require_temperature=False, require_combined_proxy=False):
+def validate_fusion_defaults(root):
+    firewall = (root / "etc/config/firewall").read_text().split("config zone", 1)[0]
+    for option in ("fullcone", "fullcone6"):
+        if not re.search(rf"(?m)^\s*option\s+{option}\s+0\s*$", firewall):
+            raise ValueError(f"{option} is not disabled in the shipped firewall defaults")
+    igmp = (root / "etc/config/igmpproxy").read_text()
+    if not re.search(r"(?m)^config igmpproxy\s*$", igmp) or re.search(r"(?m)^\s*config\s+phyint\b", igmp):
+        raise ValueError("IPTV proxy must ship without active multicast interfaces")
+
+
+def image_packages(image, require_temperature=False, require_combined_proxy=False, require_fusion=False):
     image = pathlib.Path(image)
     with image.open("rb") as stream:
         magic = stream.read(4)
@@ -130,6 +140,14 @@ def image_packages(image, require_temperature=False, require_combined_proxy=Fals
                 check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
             )
             validate_combined_proxy(directory)
+        if require_fusion:
+            directory = pathlib.Path(temporary) / "fusion"
+            subprocess.run(
+                ["unsquashfs", "-no-progress", "-no-xattrs", "-processors", "1",
+                 "-d", str(directory), str(path), "etc/config/firewall", "etc/config/igmpproxy"],
+                check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+            )
+            validate_fusion_defaults(directory)
         for db in ["lib/apk/db/installed", "usr/lib/apk/db/installed",
                    "usr/lib/opkg/status", "var/lib/opkg/status"]:
             result = subprocess.run(

@@ -16,6 +16,9 @@
 | openclash | 基础版 + OpenClash + 固定 Mihomo Meta 核心 |
 | nikki | 基础版 + Nikki + 固定 Mihomo Meta 核心 |
 | combined | 基础版 + OpenClash 和 Nikki，同一镜像共用一份 Mihomo Meta 核心 |
+| fusion | 实验分支：双插件版 + IGMP Proxy（IPTV 组播），保留已内置的 FullCone 但默认关闭 |
+
+融合版只借鉴功能，不导入论坛固件的二进制、内核模块、DTS、PON 配置或校准文件。PON、引导及设备身份仍用 PonWrt 的 XG-040G-TF UBI 路线。IGMP Proxy 随镜像安装，但没有默认上游或下游；部署时需要按运营商 IPTV 专用接口、VLAN 和接收端配置，不能把互联网 WAN 或任意 LAN 当作默认。只有需要 UDP 打洞时才试开 FullCone，并确认 nlbwmon、DNS 和代理仍正常。升级保留配置时旧设置不会被固件默认值替换，先检查。
 
 双插件版的出厂配置两者均关闭；启用时只选一个接管透明代理，切换前先停用另一个。保留旧配置升级时，刷机前也应先关闭已有代理，勿同时启用。
 

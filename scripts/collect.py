@@ -37,7 +37,7 @@ def collect(source, output, subtarget, catalog):
         raise ValueError("profiles.json source commit differs from the build plan")
     output.mkdir(parents=True, exist_ok=False)
     summary, published = [], set()
-    combined = os.environ.get("FLAVOR") == "combined"
+    flavor = os.environ.get("FLAVOR")
     fwtool = source / "staging_dir/host/bin/fwtool"
     for profile in expected:
         info = profiles[profile]
@@ -61,8 +61,9 @@ def collect(source, output, subtarget, catalog):
         metadata_file = output / f"{profile}-sysupgrade-metadata.json"
         subprocess.run([str(fwtool), "-q", "-i", str(metadata_file), str(upgrade)], check=True)
         metadata = json.loads(metadata_file.read_text())
-        if combined:
-            packages = image_packages(upgrade, require_temperature=True, require_combined_proxy=True)
+        if flavor in {"combined", "fusion"}:
+            packages = image_packages(upgrade, require_temperature=True, require_combined_proxy=True,
+                                      require_fusion=flavor == "fusion")
         else:
             packages = image_packages(upgrade, require_temperature=True)
         errors = validate_profile(metadata, info, profile, subtarget, packages)
