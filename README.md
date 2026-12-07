@@ -6,7 +6,7 @@
 
 1. 启用 fork 的 Actions。进入 **Actions → Build Nokia XG-040G-TF UBI → Run workflow**。
 2. 第一次选 `base`；如只想确认 feeds、软件包选择和依赖，先勾选 `preflight`。取消勾选才会完整编译。
-3. 可单选 `openclash` 或 `nikki`；`all` 独立构建三个变体，一个失败不取消另两个。任务手动触发，不自动发 Release。
+3. 可单选 `openclash`、`nikki` 或 `combined`；`all` 独立构建四个变体，一个失败不取消另两个。任务手动触发，不自动发 Release。
 4. 成功后从 Actions 对应运行的 Artifacts 下载 `XG-040G-TF-ubi-<变体>`。包含升级/恢复镜像、包清单、源码及 feeds 版本和 SHA256SUMS。失败看对应 diagnostics。
 5. 默认 sysupgrade FIT 上限 **80 MiB**，是 CI 留空间的保守预算，不是 NAND 的通用保证。超限的变体不上传固件；设备实际剩余 UBI 空间须自行核对。
 
@@ -15,6 +15,9 @@
 | base | PON + 中文 LuCI、MosDNS、`tc-full`、`nlbwmon` + LuCI、Lucky、SSH Tunnel + LuCI、socat、WeChatPush |
 | openclash | 基础版 + OpenClash + 固定 Mihomo Meta 核心 |
 | nikki | 基础版 + Nikki + 固定 Mihomo Meta 核心 |
+| combined | 基础版 + OpenClash 和 Nikki，同一镜像共用一份 Mihomo Meta 核心 |
+
+双插件版的出厂配置两者均关闭；启用时只选一个接管透明代理，切换前先停用另一个。保留旧配置升级时，刷机前也应先关闭已有代理，勿同时启用。
 
 原 ServerChan LuCI 上游改名为 WeChatPush（`luci-app-wechatpush`）。此处把“tc 流量监控”实现为 `tc -s` 查看队列计数、LuCI/带宽监控查看终端统计。硬件转发或桥接可能绕过 Linux 软件计数；不把两者当作全部流量计量。安装包不预置任何订阅、推送密钥、SSH 私钥或 WAN 放行规则。启用透明代理前先决定由哪个组件接管 DNS；不要让 MosDNS 与代理互相转发形成回路。OpenClash 核心随镜像集成，镜像内核心软链接不等于以后更新成功，升级核心后应检查路径、文件权限和运行状态。
 

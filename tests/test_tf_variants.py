@@ -15,15 +15,43 @@ def load(name):
     return mod
 
 class Variants(unittest.TestCase):
-    def test_variants_are_disjoint(self):
+    def test_variant_package_selections(self):
         variants = load("tf_packages")
         for name, expected in {
             "base": (),
             "openclash": ("luci-app-openclash", "mihomo-meta"),
             "nikki": ("luci-app-nikki", "nikki", "mihomo-meta"),
+            "combined": ("luci-app-openclash", "luci-app-nikki", "nikki", "mihomo-meta"),
         }.items():
             with patch.dict(os.environ, FLAVOR=name):
                 self.assertEqual(variants.packages(), expected)
+
+    def test_combined_checks_shared_core_and_disabled_main_sections(self):
+        from image_packages import COMBINED_PROXY_PATHS, validate_combined_proxy
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            core, nikki_link, clash_link, clash_init, nikki_init, clash, nikki = [
+                root / p for p in COMBINED_PROXY_PATHS
+            ]
+            for path in (core, nikki_link, clash_link, clash_init, nikki_init, clash, nikki):
+                path.parent.mkdir(parents=True, exist_ok=True)
+            core.write_bytes(b"\x7fELF\x02\x01" + bytes(12) + b"\xb7\x00")
+            for path in (clash_init, nikki_init):
+                path.touch()
+            for path in (core, clash_init, nikki_init):
+                path.chmod(0o755)
+            for link in (nikki_link, clash_link):
+                link.symlink_to("/usr/libexec/mihomo")
+            clash.write_text("config openclash 'config'\n option enable '0'\n")
+            nikki.write_text("config status 'status'\n\nconfig config 'config'\n option 'enabled' '0'\n")
+            validate_combined_proxy(root)
+            nikki.write_text("config status 'status'\n option enabled '0'\n"
+                             "config config 'config'\n option enabled '1'\n")
+            with self.assertRaisesRegex(ValueError, "disabled"):
+                validate_combined_proxy(root)
+            clash_link.unlink()
+            with self.assertRaisesRegex(ValueError, "shared core"):
+                validate_combined_proxy(root)
 
     def test_fit_size_and_name_fail_closed(self):
         budget = load("tf-budget")

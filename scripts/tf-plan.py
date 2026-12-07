@@ -7,7 +7,7 @@ import sys
 from devices import discover
 
 PROFILE = "nokia_xg-040g-tf-ubi"
-FLAVORS = ["base", "openclash", "nikki"]
+FLAVORS = ["base", "openclash", "nikki", "combined"]
 
 
 def make_plan(source, requested):

@@ -2,6 +2,7 @@
 """Collect validated, complete per-device firmware sets for one SoC."""
 import hashlib
 import json
+import os
 import pathlib
 import shutil
 import subprocess
@@ -36,6 +37,7 @@ def collect(source, output, subtarget, catalog):
         raise ValueError("profiles.json source commit differs from the build plan")
     output.mkdir(parents=True, exist_ok=False)
     summary, published = [], set()
+    combined = os.environ.get("FLAVOR") == "combined"
     fwtool = source / "staging_dir/host/bin/fwtool"
     for profile in expected:
         info = profiles[profile]
@@ -59,7 +61,10 @@ def collect(source, output, subtarget, catalog):
         metadata_file = output / f"{profile}-sysupgrade-metadata.json"
         subprocess.run([str(fwtool), "-q", "-i", str(metadata_file), str(upgrade)], check=True)
         metadata = json.loads(metadata_file.read_text())
-        packages = image_packages(upgrade, require_temperature=True)
+        if combined:
+            packages = image_packages(upgrade, require_temperature=True, require_combined_proxy=True)
+        else:
+            packages = image_packages(upgrade, require_temperature=True)
         errors = validate_profile(metadata, info, profile, subtarget, packages)
         if errors:
             raise ValueError("\n".join(errors))

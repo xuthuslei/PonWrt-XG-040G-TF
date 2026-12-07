@@ -8,9 +8,9 @@ on:
         required: true
         default: f6977f2947eb355b106470354feae3d14868fbdd
       flavor:
-        description: 'Firmware variant (all runs the three builds independently)'
+        description: 'Firmware variant (all runs all four builds independently)'
         type: choice
-        options: [base, openclash, nikki, all]
+        options: [base, openclash, nikki, combined, all]
         default: base
       fit_budget_mib:
         description: 'Conservative CI sysupgrade FIT budget, not a physical NAND guarantee'
