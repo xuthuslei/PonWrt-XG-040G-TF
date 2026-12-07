@@ -2,11 +2,13 @@ import importlib.util
 import json
 import os
 import pathlib
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
 SCRIPTS = pathlib.Path(__file__).resolve().parents[1] / "scripts"
+sys.path.insert(0, str(SCRIPTS))
 
 def load(name):
     spec = importlib.util.spec_from_file_location(name, SCRIPTS / (name + ".py"))
