@@ -48,6 +48,10 @@ tf_apps() (
         tf_clone vernesong/OpenClash 079aa841b63a91850c29eaf4593fe84a191fe7d2 "$tmp/openclash"
         tf_copy "$tmp/openclash/luci-app-openclash" luci-app-openclash
       fi
+      if [[ "$FLAVOR" == combined ]]; then
+        tf_clone jerrykuku/luci-theme-argon 18aebbe2a76f1047a8fd5d1ff26bf7c0e7eb834d "$tmp/argon"
+        tf_copy "$tmp/argon" luci-theme-argon
+      fi
       ;;
     *) echo "Unsupported flavor: $FLAVOR" >&2; exit 2 ;;
   esac

@@ -23,7 +23,7 @@ class Variants(unittest.TestCase):
             "base": (),
             "openclash": ("luci-app-openclash", "mihomo-meta"),
             "nikki": ("luci-app-nikki", "nikki", "mihomo-meta"),
-            "combined": ("luci-app-openclash", "luci-app-nikki", "nikki", "mihomo-meta"),
+            "combined": ("luci-app-openclash", "luci-app-nikki", "nikki", "mihomo-meta", "luci-theme-argon"),
         }.items():
             with patch.dict(os.environ, FLAVOR=name):
                 self.assertEqual(variants.packages(), expected)
