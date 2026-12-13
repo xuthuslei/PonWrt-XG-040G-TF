@@ -35,8 +35,12 @@ tf_apps() (
   done
   tf_clone tty228/luci-app-wechatpush e7d4d49b14f3755039cc236130afa7cfc65b1e09 "$tmp/wechatpush"
   tf_copy "$tmp/wechatpush" luci-app-wechatpush
+  if [[ "${FLAVOR:-base}" == argon-lite || "${FLAVOR:-base}" == combined ]]; then
+    tf_clone jerrykuku/luci-theme-argon 18aebbe2a76f1047a8fd5d1ff26bf7c0e7eb834d "$tmp/argon"
+    tf_copy "$tmp/argon" luci-theme-argon
+  fi
   case "${FLAVOR:-base}" in
-    base) ;;
+    base|argon-lite) ;;
     openclash|nikki|combined)
       tf_clone nikkinikki-org/OpenWrt-nikki aaf46bf02a9ab2b5a8ab3fcaa5f84c99e56585bf "$tmp/nikki"
       tf_copy "$tmp/nikki/mihomo-meta" mihomo-meta
@@ -47,10 +51,6 @@ tf_apps() (
       if [[ "$FLAVOR" == openclash || "$FLAVOR" == combined ]]; then
         tf_clone vernesong/OpenClash 079aa841b63a91850c29eaf4593fe84a191fe7d2 "$tmp/openclash"
         tf_copy "$tmp/openclash/luci-app-openclash" luci-app-openclash
-      fi
-      if [[ "$FLAVOR" == combined ]]; then
-        tf_clone jerrykuku/luci-theme-argon 18aebbe2a76f1047a8fd5d1ff26bf7c0e7eb834d "$tmp/argon"
-        tf_copy "$tmp/argon" luci-theme-argon
       fi
       ;;
     *) echo "Unsupported flavor: $FLAVOR" >&2; exit 2 ;;

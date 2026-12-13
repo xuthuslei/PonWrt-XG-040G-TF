@@ -21,12 +21,25 @@ class Variants(unittest.TestCase):
         variants = load("tf_packages")
         for name, expected in {
             "base": (),
+            "argon-lite": ("luci-theme-argon",),
             "openclash": ("luci-app-openclash", "mihomo-meta"),
             "nikki": ("luci-app-nikki", "nikki", "mihomo-meta"),
             "combined": ("luci-app-openclash", "luci-app-nikki", "nikki", "mihomo-meta", "luci-theme-argon"),
         }.items():
             with patch.dict(os.environ, FLAVOR=name):
                 self.assertEqual(variants.packages(), expected)
+
+    def test_argon_lite_rejects_proxy_packages(self):
+        from validate import validate_profile
+        profile = "nokia_xg-040g-tf-ubi"
+        meta = {"version": {"board": profile, "target": "airoha/an7581"},
+                "supported_devices": ["nokia,xg-040g-tf-ubi"]}
+        with patch.dict(os.environ, FLAVOR="argon-lite"):
+            errors = validate_profile(meta, meta, profile, "an7581",
+                                      {"luci-theme-argon", "mihomo-meta", "luci-app-openclash", "luci-app-nikki"})
+        for name in ("mihomo-meta", "luci-app-openclash", "luci-app-nikki"):
+            self.assertIn(f"{profile}: forbidden rootfs package {name}", errors)
+        self.assertFalse(any("luci-theme-argon" in e for e in errors))
 
     def test_combined_checks_shared_core_and_disabled_main_sections(self):
         from image_packages import COMBINED_PROXY_PATHS, validate_combined_proxy

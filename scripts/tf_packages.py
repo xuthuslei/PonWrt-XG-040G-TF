@@ -5,11 +5,17 @@ import sys
 
 CI = pathlib.Path(__file__).resolve().parent.parent
 OPTIONAL = {
+    "argon-lite": ("luci-theme-argon",),
     "base": (),
     "openclash": ("luci-app-openclash", "mihomo-meta"),
     "nikki": ("luci-app-nikki", "nikki", "mihomo-meta"),
     "combined": ("luci-app-openclash", "luci-app-nikki", "nikki", "mihomo-meta", "luci-theme-argon"),
 }
+
+PROXY_PACKAGES = ("luci-app-openclash", "openclash", "luci-app-nikki", "nikki", "mihomo-meta", "mihomo", "clash-meta", "clash")
+
+def excluded_packages():
+    return PROXY_PACKAGES if os.environ.get("FLAVOR") == "argon-lite" else ()
 
 def packages():
     flavor = os.environ.get("FLAVOR", "base")
@@ -21,3 +27,5 @@ if __name__ == "__main__":
     print("# CONFIG_LUCI_APP_OPENCLASH_INCLUDE_CORE is not set")
     for name in sorted(set(names) | set(packages())):
         print(f"CONFIG_PACKAGE_{name}=y")
+    for name in excluded_packages():
+        print(f"# CONFIG_PACKAGE_{name} is not set")

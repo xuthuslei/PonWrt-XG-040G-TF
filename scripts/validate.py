@@ -5,6 +5,7 @@ import pathlib
 import re
 import sys
 from devices import profiles_for, required_packages
+from tf_packages import excluded_packages
 
 
 def validate_config(path, subtarget, catalog):
@@ -34,6 +35,11 @@ def validate_config(path, subtarget, catalog):
     for symbol in ["CONFIG_TARGET_ALL_PROFILES", "CONFIG_PACKAGE_dnsmasq", "CONFIG_PACKAGE_vlmcsd"]:
         if f"{symbol}=y" in actual:
             errors.append(f"Unexpected config: {symbol}=y")
+    for name in excluded_packages():
+        for value in ("y", "m"):
+            symbol = f"CONFIG_PACKAGE_{name}={value}"
+            if symbol in actual:
+                errors.append(f"Unexpected config: {symbol}")
     other = "an7583" if subtarget == "an7581" else "an7581"
     if f"CONFIG_TARGET_airoha_{other}=y" in actual:
         errors.append(f"Wrong additional subtarget selected: {other}")
@@ -56,6 +62,8 @@ def validate_profile(meta, profile_info, profile, subtarget, packages):
     }
     required = set(required_packages(subtarget)) | hardware
     errors.extend(f"{profile}: missing rootfs package {x}" for x in sorted(required - set(packages)))
+    errors.extend(f"{profile}: forbidden rootfs package {x}"
+                  for x in sorted(set(excluded_packages()) & set(packages)))
     return errors
 
 

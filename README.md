@@ -5,17 +5,18 @@
 ## 构建
 
 1. 启用 fork 的 Actions。进入 **Actions → Build Nokia XG-040G-TF UBI → Run workflow**。
-2. 第一次选 `base`；如只想确认 feeds、软件包选择和依赖，先勾选 `preflight`。取消勾选才会完整编译。
-3. 可单选 `openclash`、`nikki` 或 `combined`；`all` 独立构建四个变体，一个失败不取消另两个。任务手动触发，不自动发 Release。
+2. 这条分支默认选 `argon-lite`；如只想确认 feeds、软件包选择和依赖，先勾选 `preflight`。取消勾选才会完整编译。
+3. 可单选 `openclash`、`nikki` 或 `combined`；`all` 独立构建所有变体，一个失败不取消其他构建。任务手动触发，不自动发 Release。
 4. 成功后从 Actions 对应运行的 Artifacts 下载 `XG-040G-TF-ubi-<变体>`。包含升级/恢复镜像、包清单、源码及 feeds 版本和 SHA256SUMS。失败看对应 diagnostics。
 5. 默认 sysupgrade FIT 上限 **80 MiB**，是 CI 留空间的保守预算，不是 NAND 的通用保证。超限的变体不上传固件；设备实际剩余 UBI 空间须自行核对。
 
 | 变体 | 内容 |
 | --- | --- |
+| argon-lite | 基础版 + Argon 3.2.1，不含 OpenClash、Nikki、Mihomo |
 | base | PON + 中文 LuCI、MosDNS、`tc-full`、`nlbwmon` + LuCI、Lucky、SSH Tunnel + LuCI、socat、WeChatPush |
 | openclash | 基础版 + OpenClash + 固定 Mihomo Meta 核心 |
 | nikki | 基础版 + Nikki + 固定 Mihomo Meta 核心 |
-| combined | 基础版 + OpenClash 和 Nikki，同一镜像共用一份 Mihomo Meta 核心 |
+| combined | 基础版 + OpenClash 和 Nikki，同一镜像共用一份 Mihomo Meta 核心，并内置 Argon |
 
 双插件版的出厂配置两者均关闭；启用时只选一个接管透明代理，切换前先停用另一个。保留旧配置升级时，刷机前也应先关闭已有代理，勿同时启用。
 
