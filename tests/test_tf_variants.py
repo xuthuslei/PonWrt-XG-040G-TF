@@ -17,6 +17,29 @@ def load(name):
     return mod
 
 class Variants(unittest.TestCase):
+    def test_dual_plan_isolates_only_the_two_ubi_profiles(self):
+        plan = load("tf-plan")
+        from devices import config_fragment
+        with patch.object(plan, "discover", return_value={"source_commit": "test", "targets": {
+            "an7581": ["nokia_xg-040g-tf-ubi", "nokia_xg-040g-md-ubi"],
+            "an7583": ["nokia_xg-040g-mf", "nokia_xg-040g-mf-ubi"],
+        }}):
+            catalog, matrix = plan.make_plan(None, "argon-lite")
+        self.assertEqual(catalog["profile_count"], 2)
+        self.assertEqual([row["device"] for row in matrix["include"]], ["TF", "MF"])
+        for row in matrix["include"]:
+            config = config_fragment(catalog, row["subtarget"])
+            selected = [line for line in config.splitlines() if line.startswith("CONFIG_TARGET_DEVICE_airoha_") and line.endswith("=y")]
+            self.assertEqual(selected, [f"CONFIG_TARGET_DEVICE_airoha_{row['subtarget']}_DEVICE_{row['profile']}=y"])
+
+    def test_dual_plan_cannot_substitute_non_ubi_mf(self):
+        plan = load("tf-plan")
+        with patch.object(plan, "discover", return_value={"targets": {
+            "an7581": ["nokia_xg-040g-tf-ubi"], "an7583": ["nokia_xg-040g-mf"],
+        }}):
+            with self.assertRaisesRegex(ValueError, "nokia_xg-040g-mf-ubi"):
+                plan.make_plan(None, "argon-lite")
+
     def test_variant_package_selections(self):
         variants = load("tf_packages")
         for name, expected in {

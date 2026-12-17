@@ -7,6 +7,10 @@ import sys
 from devices import discover
 
 PROFILE = "nokia_xg-040g-tf-ubi"
+DEVICES = {
+    "TF": ("an7581", PROFILE),
+    "MF": ("an7583", "nokia_xg-040g-mf-ubi"),
+}
 FLAVORS = ["argon-lite", "base", "openclash", "nikki", "combined"]
 
 
@@ -14,10 +18,15 @@ def make_plan(source, requested):
     if requested not in FLAVORS + ["all"]:
         raise ValueError("Unknown firmware variant")
     catalog = discover(source)
-    if PROFILE not in catalog["targets"]["an7581"]:
-        raise ValueError(f"Upstream does not select {PROFILE}; refusing other device profiles")
-    catalog.update(targets={"an7581": [PROFILE]}, profile_count=1)
-    return catalog, {"flavor": FLAVORS if requested == "all" else [requested]}
+    for subtarget, profile in DEVICES.values():
+        if profile not in catalog["targets"].get(subtarget, []):
+            raise ValueError(f"Upstream does not select {profile} for {subtarget}; refusing other profiles")
+    catalog.update(targets={target: [profile] for target, profile in DEVICES.values()}, profile_count=len(DEVICES))
+    return catalog, {"include": [
+        {"device": device, "subtarget": target, "profile": profile, "flavor": flavor}
+        for device, (target, profile) in DEVICES.items()
+        for flavor in (FLAVORS if requested == "all" else [requested])
+    ]}
 
 
 if __name__ == "__main__":

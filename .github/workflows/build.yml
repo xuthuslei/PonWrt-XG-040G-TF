@@ -1,4 +1,4 @@
-name: Build Nokia XG-040G-TF UBI
+name: Build Nokia XG-040G TF and MF UBI
 on:
   workflow_dispatch:
     inputs:
@@ -8,9 +8,9 @@ on:
         required: true
         default: f6977f2947eb355b106470354feae3d14868fbdd
       flavor:
-        description: 'Firmware variant (all runs every build independently)'
+        description: 'Firmware variant (stable Argon edition for both devices)'
         type: choice
-        options: [argon-lite, base, openclash, nikki, combined, all]
+        options: [argon-lite]
         default: argon-lite
       fit_budget_mib:
         description: 'Conservative CI sysupgrade FIT budget, not a physical NAND guarantee'
@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Pin source and feeds and isolate the TF device
+      - name: Pin source and feeds and isolate both Nokia device profiles
         id: plan
         env:
           GH_TOKEN: ${{ github.token }}
@@ -54,7 +54,7 @@ jobs:
           cp source/feeds.conf.default source/feeds-resolution.json build-plan/
       - uses: actions/upload-artifact@v6
         with:
-          name: XG-040G-TF-build-plan
+          name: XG-040G-TF-MF-build-plan
           path: build-plan/
           if-no-files-found: error
           retention-days: 14
@@ -64,11 +64,12 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
-    name: Build ${{ matrix.flavor }}
+    name: Build XG-040G-${{ matrix.device }} UBI (${{ matrix.flavor }})
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      SUBTARGET: an7581
+      SUBTARGET: ${{ matrix.subtarget }}
+      PROFILE: ${{ matrix.profile }}
       FLAVOR: ${{ matrix.flavor }}
       SOURCE_COMMIT: ${{ needs.prepare.outputs.source_commit }}
       FIT_BUDGET_MIB: ${{ inputs.fit_budget_mib }}
@@ -78,7 +79,7 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v7
         with:
-          name: XG-040G-TF-build-plan
+          name: XG-040G-TF-MF-build-plan
           path: build-plan
       - name: Free runner disk space
         run: |
@@ -129,7 +130,7 @@ jobs:
         env:
           PONWRT_TEST_SOURCE: openwrt
         run: python3 -m unittest discover -s tests -p test_feed_compatibility.py -v
-      - name: Configure only Nokia XG-040G-TF UBI
+      - name: Configure only the current Nokia UBI profile
         working-directory: openwrt
         run: bash ../scripts/configure.sh "$SUBTARGET" ../build-plan/catalog.json
       - name: Run firmware publication checks
@@ -152,21 +153,21 @@ jobs:
       - name: Validate every device image and collect firmware
         if: ${{ !inputs.preflight }}
         run: |
-          bash scripts/collect.sh openwrt "output/$FLAVOR" "$SUBTARGET" build-plan/catalog.json
-          python3 scripts/tf-budget.py "output/$FLAVOR" "$FIT_BUDGET_MIB"
+          bash scripts/collect.sh openwrt "output/$PROFILE/$FLAVOR" "$SUBTARGET" build-plan/catalog.json
+          python3 scripts/tf-budget.py "output/$PROFILE/$FLAVOR" "$FIT_BUDGET_MIB" "$PROFILE"
       - name: Upload validated firmware
         if: ${{ !inputs.preflight }}
         uses: actions/upload-artifact@v6
         with:
-          name: XG-040G-TF-ubi-${{ matrix.flavor }}
-          path: output/${{ matrix.flavor }}/
+          name: XG-040G-${{ matrix.device }}-ubi-${{ matrix.flavor }}
+          path: output/${{ matrix.profile }}/${{ matrix.flavor }}/
           if-no-files-found: error
           retention-days: 14
       - name: Upload configuration and diagnostics
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: XG-040G-TF-diagnostics-${{ matrix.flavor }}
+          name: XG-040G-${{ matrix.device }}-diagnostics-${{ matrix.flavor }}
           path: |
             openwrt/.config
             openwrt/feeds.conf.default

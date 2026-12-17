@@ -1,26 +1,13 @@
-# PonWrt CI — Nokia XG-040G-TF UBI
+# PonWrt CI — Nokia XG-040G TF / MF UBI
 
-自用构建配置。基于 [Kahen/PonWrt-CI-UBI](https://github.com/Kahen/PonWrt-CI-UBI) 的设备发现、feeds 锁定、PON 支持和镜像校验。仅构建 [pbs05/ponwrt](https://github.com/pbs05/ponwrt) 的 `airoha/an7581` / `nokia_xg-040g-tf-ubi`。**不适用于 XG-140G-TF、XG-040G-MD、XG-040G-MF 或原厂非 UBI 布局。** 本仓库不修改板级 DTS、光口校准或运营商认证逻辑。
+本分支基于 Kahen/PonWrt-CI-UBI 的设备发现、feeds 锁定及校验，独立构建两个 PonWrt UBI 机型：
 
-## 构建
+| 机型 | 上游目标 | 上游设备标识 |
+| --- | --- | --- |
+| XG-040G-TF | `airoha/an7581` | `nokia_xg-040g-tf-ubi` |
+| XG-040G-MF | `airoha/an7583` | `nokia_xg-040g-mf-ubi` |
 
-1. 启用 fork 的 Actions。进入 **Actions → Build Nokia XG-040G-TF UBI → Run workflow**。
-2. 这条分支默认选 `argon-lite`；如只想确认 feeds、软件包选择和依赖，先勾选 `preflight`。取消勾选才会完整编译。
-3. 可单选 `openclash`、`nikki` 或 `combined`；`all` 独立构建所有变体，一个失败不取消其他构建。任务手动触发，不自动发 Release。
-4. 成功后从 Actions 对应运行的 Artifacts 下载 `XG-040G-TF-ubi-<变体>`。包含升级/恢复镜像、包清单、源码及 feeds 版本和 SHA256SUMS。失败看对应 diagnostics。
-5. 默认 sysupgrade FIT 上限 **80 MiB**，是 CI 留空间的保守预算，不是 NAND 的通用保证。超限的变体不上传固件；设备实际剩余 UBI 空间须自行核对。
-
-| 变体 | 内容 |
-| --- | --- |
-| argon-lite | 基础版 + Argon 3.2.1，不含 OpenClash、Nikki、Mihomo |
-| base | PON + 中文 LuCI、MosDNS、`tc-full`、`nlbwmon` + LuCI、Lucky、SSH Tunnel + LuCI、socat、WeChatPush |
-| openclash | 基础版 + OpenClash + 固定 Mihomo Meta 核心 |
-| nikki | 基础版 + Nikki + 固定 Mihomo Meta 核心 |
-| combined | 基础版 + OpenClash 和 Nikki，同一镜像共用一份 Mihomo Meta 核心，并内置 Argon |
-
-双插件版的出厂配置两者均关闭；启用时只选一个接管透明代理，切换前先停用另一个。保留旧配置升级时，刷机前也应先关闭已有代理，勿同时启用。
-
-原 ServerChan LuCI 上游改名为 WeChatPush（`luci-app-wechatpush`）。此处把“tc 流量监控”实现为 `tc -s` 查看队列计数、LuCI/带宽监控查看终端统计。硬件转发或桥接可能绕过 Linux 软件计数；不把两者当作全部流量计量。安装包不预置任何订阅、推送密钥、SSH 私钥或 WAN 放行规则。启用透明代理前先决定由哪个组件接管 DNS；不要让 MosDNS 与代理互相转发形成回路。OpenClash 核心随镜像集成，镜像内核心软链接不等于以后更新成功，升级核心后应检查路径、文件权限和运行状态。
+手动运行 `.github/workflows/build.yml`。默认锁定到本次核对的 PonWrt 源码版本 `f6977f2947eb355b106470354feae3d14868fbdd`，CI 上游为 `3fcf6df61f7322c4d5eae9dd139a6e24bad679eb`。仅 Argon 精简版：保留 PON、Argon、MosDNS、tc-full/nlbwmon、Lucky、SSH Tunnel、socat 和 WeChatPush；拒绝 OpenClash、Nikki 和 Mihomo。每个型号单独上传，只有对应板型的升级及恢复镜像用于交付；引导程序文件不用于常规升级。80 MiB 是 CI 的 FIT 上限，不是 NAND 保证。
 
 ## 刷机前
 
