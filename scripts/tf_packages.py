@@ -7,6 +7,7 @@ CI = pathlib.Path(__file__).resolve().parent.parent
 OPTIONAL = {
     "argon-lite": ("luci-theme-argon",),
     "base": (),
+    "mf-openclash": ("luci-theme-argon", "luci-app-openclash", "mihomo-meta"),
     "openclash": ("luci-app-openclash", "mihomo-meta"),
     "nikki": ("luci-app-nikki", "nikki", "mihomo-meta"),
     "combined": ("luci-app-openclash", "luci-app-nikki", "nikki", "mihomo-meta", "luci-theme-argon"),
@@ -15,7 +16,10 @@ OPTIONAL = {
 PROXY_PACKAGES = ("luci-app-openclash", "openclash", "luci-app-nikki", "nikki", "mihomo-meta", "mihomo", "clash-meta", "clash")
 
 def excluded_packages():
-    return PROXY_PACKAGES if os.environ.get("FLAVOR") == "argon-lite" else ()
+    flavor = os.environ.get("FLAVOR")
+    if flavor == "mf-openclash":
+        return ("luci-app-nikki", "nikki")
+    return PROXY_PACKAGES if flavor == "argon-lite" else ()
 
 def packages():
     flavor = os.environ.get("FLAVOR", "base")

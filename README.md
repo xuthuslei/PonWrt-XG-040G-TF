@@ -14,3 +14,12 @@
 - 未经实机验证的构建，不用于家里主线路。保留本机原始 `bosa` 和 `ri`、当前网络设置和回退镜像；不要上传或共用本机光口数据。
 - 先确认设备标签、`ubus call system board`、`cat /proc/mtd`、`ubinfo -a` 和引导链。只有当前布局已匹配，才使用对应的 `sysupgrade.itb`；运行 `sysupgrade -T`，失败不要强刷。恢复镜像不是常规升级包。原厂布局的迁移应另按上游对应机型文档核对。
 - CI 验证镜像板型、根文件系统包清单与 SHA256；不能证明实机开机、OLT 注册或代理吞吐。
+
+### XG-040G-MF OpenClash variant
+
+The `nokia-mf-argon-openclash` branch builds only the Nokia XG-040G-MF
+`airoha/an7583` all-in-UBI profile (`mf-openclash`). It keeps Argon and the
+existing firmware packages, adds pinned OpenClash and its Mihomo core, and
+does not include Nikki. Fresh firmware ships with OpenClash disabled. If
+retaining configuration across an upgrade, check old proxy settings before
+booting the service. This is not an original-layout or TF image.

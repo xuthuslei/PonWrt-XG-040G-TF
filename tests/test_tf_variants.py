@@ -44,6 +44,7 @@ class Variants(unittest.TestCase):
         variants = load("tf_packages")
         for name, expected in {
             "base": (),
+            "mf-openclash": ("luci-theme-argon", "luci-app-openclash", "mihomo-meta"),
             "argon-lite": ("luci-theme-argon",),
             "openclash": ("luci-app-openclash", "mihomo-meta"),
             "nikki": ("luci-app-nikki", "nikki", "mihomo-meta"),
@@ -51,6 +52,36 @@ class Variants(unittest.TestCase):
         }.items():
             with patch.dict(os.environ, FLAVOR=name):
                 self.assertEqual(variants.packages(), expected)
+
+    def test_mf_openclash_targets_mf_ubi_only(self):
+        plan = load("tf-plan")
+        with patch.object(plan, "discover", return_value={"targets": {
+            "an7583": ["nokia_xg-040g-mf", "nokia_xg-040g-mf-ubi"],
+        }}):
+            catalog, matrix = plan.make_plan(None, "mf-openclash")
+        self.assertEqual(catalog["targets"], {"an7583": ["nokia_xg-040g-mf-ubi"]})
+        self.assertEqual(matrix["include"], [{"device": "MF", "subtarget": "an7583",
+            "profile": "nokia_xg-040g-mf-ubi", "flavor": "mf-openclash"}])
+        with patch.dict(os.environ, FLAVOR="mf-openclash"):
+            self.assertEqual(load("tf_packages").excluded_packages(), ("luci-app-nikki", "nikki"))
+
+    def test_mf_openclash_checks_core_and_default_disabled_without_nikki(self):
+        from image_packages import OPENCLASH_PROXY_PATHS, validate_combined_proxy
+        with tempfile.TemporaryDirectory() as tmp:
+            root = pathlib.Path(tmp)
+            core, link, init, config = [root / p for p in OPENCLASH_PROXY_PATHS]
+            for path in (core, link, init, config):
+                path.parent.mkdir(parents=True, exist_ok=True)
+            core.write_bytes(bytes.fromhex("7f454c460201" + "00" * 12 + "b700"))
+            core.chmod(0o755)
+            init.touch()
+            init.chmod(0o755)
+            link.symlink_to("/usr/libexec/mihomo")
+            config.write_text("config openclash 'config'\n option enable '0'\n")
+            validate_combined_proxy(root, openclash_only=True)
+            config.write_text("config openclash 'config'\n option enable '1'\n")
+            with self.assertRaisesRegex(ValueError, "disabled"):
+                validate_combined_proxy(root, openclash_only=True)
 
     def test_argon_lite_rejects_proxy_packages(self):
         from validate import validate_profile

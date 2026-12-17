@@ -38,6 +38,7 @@ def collect(source, output, subtarget, catalog):
     output.mkdir(parents=True, exist_ok=False)
     summary, published = [], set()
     combined = os.environ.get("FLAVOR") == "combined"
+    openclash = os.environ.get("FLAVOR") == "mf-openclash"
     fwtool = source / "staging_dir/host/bin/fwtool"
     for profile in expected:
         info = profiles[profile]
@@ -61,7 +62,9 @@ def collect(source, output, subtarget, catalog):
         metadata_file = output / f"{profile}-sysupgrade-metadata.json"
         subprocess.run([str(fwtool), "-q", "-i", str(metadata_file), str(upgrade)], check=True)
         metadata = json.loads(metadata_file.read_text())
-        if combined:
+        if openclash:
+            packages = image_packages(upgrade, require_temperature=True, require_openclash=True)
+        elif combined:
             packages = image_packages(upgrade, require_temperature=True, require_combined_proxy=True)
         else:
             packages = image_packages(upgrade, require_temperature=True)

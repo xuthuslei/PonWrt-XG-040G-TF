@@ -78,7 +78,10 @@ COMBINED_PROXY_PATHS = (
 )
 
 
-def validate_combined_proxy(root):
+OPENCLASH_PROXY_PATHS = tuple(COMBINED_PROXY_PATHS[i] for i in (0, 2, 3, 5))
+
+
+def validate_combined_proxy(root, openclash_only=False):
     core = root / COMBINED_PROXY_PATHS[0]
     if core.is_symlink() or not core.is_file() or not os.access(core, os.X_OK):
         raise ValueError("Shared Mihomo core is missing or not executable")
@@ -86,21 +89,24 @@ def validate_combined_proxy(root):
         hdr = stream.read(20)
     if len(hdr) != 20 or hdr[:6] != b"\x7fELF\x02\x01" or int.from_bytes(hdr[18:20], "little") != 183:
         raise ValueError("Shared Mihomo core is not AArch64 ELF")
-    for rel in COMBINED_PROXY_PATHS[1:3]:
+    for rel in (COMBINED_PROXY_PATHS[2:3] if openclash_only else COMBINED_PROXY_PATHS[1:3]):
         link = root / rel
         if not link.is_symlink() or os.readlink(link) != "/usr/libexec/mihomo":
             raise ValueError(f"{rel} does not point to the shared core")
-    for rel in COMBINED_PROXY_PATHS[3:5]:
+    for rel in (COMBINED_PROXY_PATHS[3:4] if openclash_only else COMBINED_PROXY_PATHS[3:5]):
         if not (root / rel).is_file() or not os.access(root / rel, os.X_OK):
             raise ValueError(f"{rel} is missing or not executable")
-    for rel, flag in (("etc/config/openclash", "enable"), ("etc/config/nikki", "enabled")):
+    configs = [("etc/config/openclash", "enable")]
+    if not openclash_only:
+        configs.append(("etc/config/nikki", "enabled"))
+    for rel, flag in configs:
         sections = re.split(r"(?m)^config[ \t]+", (root / rel).read_text())
         main = [s for s in sections[1:] if s.splitlines()[0].split()[-1].strip("'\"") == "config"]
         if len(main) != 1 or not re.search(rf"(?m)^\s*option\s+['\"]?{flag}['\"]?\s+['\"]?0['\"]?\s*$", main[0]):
             raise ValueError(f"{rel} does not ship with proxy disabled")
 
 
-def image_packages(image, require_temperature=False, require_combined_proxy=False):
+def image_packages(image, require_temperature=False, require_combined_proxy=False, require_openclash=False):
     image = pathlib.Path(image)
     with image.open("rb") as stream:
         magic = stream.read(4)
@@ -122,14 +128,14 @@ def image_packages(image, require_temperature=False, require_combined_proxy=Fals
             errors = validate_temperature_files(directory)
             if errors:
                 raise ValueError("\n".join(errors))
-        if require_combined_proxy:
+        if require_combined_proxy or require_openclash:
             directory = pathlib.Path(temporary) / "combined-proxy"
             subprocess.run(
                 ["unsquashfs", "-no-progress", "-no-xattrs", "-processors", "1",
-                 "-d", str(directory), str(path), *COMBINED_PROXY_PATHS],
+                 "-d", str(directory), str(path), *(OPENCLASH_PROXY_PATHS if require_openclash else COMBINED_PROXY_PATHS)],
                 check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
             )
-            validate_combined_proxy(directory)
+            validate_combined_proxy(directory, openclash_only=require_openclash)
         for db in ["lib/apk/db/installed", "usr/lib/apk/db/installed",
                    "usr/lib/opkg/status", "var/lib/opkg/status"]:
             result = subprocess.run(

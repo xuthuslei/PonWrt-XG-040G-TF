@@ -35,20 +35,20 @@ tf_apps() (
   done
   tf_clone tty228/luci-app-wechatpush e7d4d49b14f3755039cc236130afa7cfc65b1e09 "$tmp/wechatpush"
   tf_copy "$tmp/wechatpush" luci-app-wechatpush
-  if [[ "${FLAVOR:-base}" == argon-lite || "${FLAVOR:-base}" == combined ]]; then
+  if [[ "${FLAVOR:-base}" == argon-lite || "${FLAVOR:-base}" == combined || "${FLAVOR:-base}" == mf-openclash ]]; then
     tf_clone jerrykuku/luci-theme-argon 18aebbe2a76f1047a8fd5d1ff26bf7c0e7eb834d "$tmp/argon"
     tf_copy "$tmp/argon" luci-theme-argon
   fi
   case "${FLAVOR:-base}" in
     base|argon-lite) ;;
-    openclash|nikki|combined)
+    openclash|nikki|combined|mf-openclash)
       tf_clone nikkinikki-org/OpenWrt-nikki aaf46bf02a9ab2b5a8ab3fcaa5f84c99e56585bf "$tmp/nikki"
       tf_copy "$tmp/nikki/mihomo-meta" mihomo-meta
       if [[ "$FLAVOR" == nikki || "$FLAVOR" == combined ]]; then
         tf_copy "$tmp/nikki/nikki" nikki
         tf_copy "$tmp/nikki/luci-app-nikki" luci-app-nikki
       fi
-      if [[ "$FLAVOR" == openclash || "$FLAVOR" == combined ]]; then
+      if [[ "$FLAVOR" == openclash || "$FLAVOR" == combined || "$FLAVOR" == mf-openclash ]]; then
         tf_clone vernesong/OpenClash 079aa841b63a91850c29eaf4593fe84a191fe7d2 "$tmp/openclash"
         tf_copy "$tmp/openclash/luci-app-openclash" luci-app-openclash
       fi

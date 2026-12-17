@@ -15,16 +15,17 @@ FLAVORS = ["argon-lite", "base", "openclash", "nikki", "combined"]
 
 
 def make_plan(source, requested):
-    if requested not in FLAVORS + ["all"]:
+    if requested not in FLAVORS + ["all", "mf-openclash"]:
         raise ValueError("Unknown firmware variant")
     catalog = discover(source)
-    for subtarget, profile in DEVICES.values():
+    devices = {"MF": DEVICES["MF"]} if requested == "mf-openclash" else DEVICES
+    for subtarget, profile in devices.values():
         if profile not in catalog["targets"].get(subtarget, []):
             raise ValueError(f"Upstream does not select {profile} for {subtarget}; refusing other profiles")
-    catalog.update(targets={target: [profile] for target, profile in DEVICES.values()}, profile_count=len(DEVICES))
+    catalog.update(targets={target: [profile] for target, profile in devices.values()}, profile_count=len(devices))
     return catalog, {"include": [
         {"device": device, "subtarget": target, "profile": profile, "flavor": flavor}
-        for device, (target, profile) in DEVICES.items()
+        for device, (target, profile) in devices.items()
         for flavor in (FLAVORS if requested == "all" else [requested])
     ]}
 
