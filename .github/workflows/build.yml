@@ -6,12 +6,12 @@ on:
         description: 'PonWrt commit or tag; default is the reviewed target revision'
         type: string
         required: true
-        default: f6977f2947eb355b106470354feae3d14868fbdd
+        default: 22ef18f93797d21144bf9d47aac69e314372ee30
       flavor:
         description: 'Firmware variant (all runs all four builds independently)'
         type: choice
-        options: [base, openclash, nikki, combined, all]
-        default: base
+        options: [base, all]
+        default: all
       fit_budget_mib:
         description: 'Conservative CI sysupgrade FIT budget, not a physical NAND guarantee'
         type: number
@@ -64,11 +64,11 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
-    name: Build ${{ matrix.flavor }}
+    name: Build ${{ matrix.subtarget }} ${{ matrix.flavor }}
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     env:
-      SUBTARGET: an7581
+      SUBTARGET: ${{ matrix.subtarget }}
       FLAVOR: ${{ matrix.flavor }}
       SOURCE_COMMIT: ${{ needs.prepare.outputs.source_commit }}
       FIT_BUDGET_MIB: ${{ inputs.fit_budget_mib }}
@@ -158,7 +158,7 @@ jobs:
         if: ${{ !inputs.preflight }}
         uses: actions/upload-artifact@v6
         with:
-          name: XG-040G-TF-ubi-${{ matrix.flavor }}
+          name: Nokia-XG-040G-${{ matrix.subtarget }}-${{ matrix.flavor }}-ubi
           path: output/${{ matrix.flavor }}/
           if-no-files-found: error
           retention-days: 14
@@ -166,7 +166,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: XG-040G-TF-diagnostics-${{ matrix.flavor }}
+          name: Nokia-XG-040G-${{ matrix.subtarget }}-${{ matrix.flavor }}-diagnostics
           path: |
             openwrt/.config
             openwrt/feeds.conf.default
